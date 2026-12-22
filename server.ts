@@ -11,7 +11,12 @@ import {
   TranscriptExtractionError,
   type ExtractedSourceContent,
 } from './server/contentExtractor.ts';
-import { requireAuth, type AuthenticatedRequest } from './server/firebaseAuth.ts';
+import {
+  claimUsernameForUser,
+  createUsernameLoginToken,
+  requireAuth,
+  type AuthenticatedRequest,
+} from './server/firebaseAuth.ts';
 import {
   analyzeExtractedChessContent,
   askChessTutor,
@@ -248,6 +253,7 @@ async function startServer() {
   const coachLimiter = createRateLimiter({ name: 'AI tutor', windowMs: 60_000, maxRequests: 25 });
   const ttsLimiter = createRateLimiter({ name: 'voice generation', windowMs: 60_000, maxRequests: 20 });
   const heavyAiLimiter = createRateLimiter({ name: 'content analysis', windowMs: 60_000, maxRequests: 10 });
+  const usernameAuthLimiter = createRateLimiter({ name: 'username authentication', windowMs: 60_000, maxRequests: 8, keyBy: 'ip' });
 
   // Attach standard parser to all routes EXCEPT the dedicated PDF upload routes
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -293,6 +299,35 @@ async function startServer() {
       firebaseConfigured: firebaseConfigExists,
       timestamp: new Date().toISOString(),
     });
+  });
+
+  app.post('/api/auth/username', usernameAuthLimiter, requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user?.uid) {
+        res.status(401).json({ success: false, error: 'Authentication required.' });
+        return;
+      }
+      await claimUsernameForUser(req.body?.username, req.user.uid);
+      res.json({ success: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to reserve username.';
+      const status = /already in use|must be 3–24|valid username/i.test(message) ? 409 : 503;
+      res.status(status).json({ success: false, error: message });
+    }
+  });
+
+  app.post('/api/auth/username/login', usernameAuthLimiter, async (req: Request, res: Response) => {
+    try {
+      const token = await createUsernameLoginToken(req.body?.username, req.body?.password);
+      res.json({ success: true, token });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      const invalidCredentials = /invalid username or password/i.test(message);
+      res.status(invalidCredentials ? 401 : 503).json({
+        success: false,
+        error: invalidCredentials ? 'Invalid username or password.' : 'Username sign-in is temporarily unavailable.',
+      });
+    }
   });
 
   // Dedicated YouTube transcript extraction endpoint (authenticated + rate limited)

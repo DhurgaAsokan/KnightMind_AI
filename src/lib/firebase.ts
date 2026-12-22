@@ -1,11 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithCustomToken,
   signInWithPopup,
   signOut,
   updateProfile,
@@ -230,19 +232,62 @@ export async function ensureUserProfile(
 
 export async function registerWithEmail(
   fullName: string,
+  username: string,
   email: string,
   password: string,
 ): Promise<User> {
   assertFirebaseConfigured();
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  await updateProfile(cred.user, { displayName: fullName.trim().slice(0, 80) });
-  try {
-    await sendEmailVerification(cred.user);
-  } catch {
-    // Non-blocking verification email attempt
+  const normalizedUsername = username.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,24}$/.test(normalizedUsername)) {
+    throw new Error('Usernames must be 3–24 characters and use letters, numbers, or underscores.');
   }
-  await ensureUserProfile(cred.user, fullName);
-  return cred.user;
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  try {
+    await updateProfile(cred.user, { displayName: fullName.trim().slice(0, 80) });
+    await ensureUserProfile(cred.user, fullName);
+    const response = await fetch('/api/auth/username', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${await cred.user.getIdToken()}`,
+      },
+      body: JSON.stringify({ username: normalizedUsername }),
+    });
+    const result = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(result.error || 'Unable to reserve this username.');
+    try {
+      await sendEmailVerification(cred.user);
+    } catch {
+      // Email verification is non-blocking; Firebase account creation has succeeded.
+    }
+    return cred.user;
+  } catch (error) {
+    try {
+      await deleteDoc(doc(db, 'users', cred.user.uid));
+    } catch {
+      // Preserve the original registration error if profile cleanup is unavailable.
+    }
+    try {
+      await deleteUser(cred.user);
+    } catch {
+      // Keep the original registration error if Firebase cannot roll back the new account.
+    }
+    throw error;
+  }
+}
+
+export async function loginWithUsername(username: string, password: string): Promise<User> {
+  assertFirebaseConfigured();
+  const response = await fetch('/api/auth/username/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: username.trim().toLowerCase(), password }),
+  });
+  const result = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
+  if (!response.ok || !result.token) throw new Error(result.error || 'Invalid username or password.');
+  const credential = await signInWithCustomToken(auth, result.token);
+  await ensureUserProfile(credential.user);
+  return credential.user;
 }
 
 export async function loginWithEmail(email: string, password: string): Promise<User> {

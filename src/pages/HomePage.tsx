@@ -24,10 +24,11 @@ import {
   X,
   Youtube,
 } from 'lucide-react';
-import heroChessImg from '../assets/images/chess_hero_staunton_1797592699326.jpg';
-import openingStudyImg from '../assets/images/chess_opening_study_1797592700696.jpg';
-import coachingTableImg from '../assets/images/chess_coaching_table_1797592701698.jpg';
-import tournamentClockImg from '../assets/images/chess_tournament_clock_1797592702405.jpg';
+import heroChessImg from '../../images/chess_hero_staunton_1797592699326.jpg';
+import openingStudyImg from '../../images/chess_opening_study_1797592700696.jpg';
+import coachingTableImg from '../../images/chess_coaching_table_1797592701698.jpg';
+import tournamentClockImg from '../../images/chess_tournament_clock_1797592702405.jpg';
+
 import { ChessBoardWidget } from '../components/ChessBoardWidget';
 import { KnightMark } from '../components/Navbar';
 import { SyncedExplanationText } from '../components/SyncedExplanationText';

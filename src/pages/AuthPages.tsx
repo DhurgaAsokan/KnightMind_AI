@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { KnightMark } from '../components/Navbar';
 import {
-  loginWithEmail,
+  loginWithUsername,
   loginWithGoogle,
   registerWithEmail,
   resetPassword,
@@ -109,10 +109,11 @@ export function LoginPage() {
   const location = useLocation();
   const redirectTo = sanitizeRedirectPath(new URLSearchParams(location.search).get('redirect'));
 
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(true);
   const [forgotMode, setForgotMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,13 +123,13 @@ export function LoginPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
-    if (!email.trim() || !password) {
-      setError('Please enter both your email and password.');
+    if (!username.trim() || !password) {
+      setError('Please enter both your username and password.');
       return;
     }
     setLoading(true);
     try {
-      await loginWithEmail(email, password);
+      await loginWithUsername(username, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(formatAuthError(err));
@@ -188,8 +189,8 @@ export function LoginPage() {
           </h1>
           <p className="text-sm text-[#475569] mt-1">
             {forgotMode
-              ? 'Available when Email/Password sign-in is enabled in your Firebase project.'
-              : 'Continue with your Google account to unlock AI lessons, Stockfish analysis, voice coaching, and cloud saving.'}
+              ? 'Enter the email address linked to your account to receive a password reset link.'
+              : 'Sign in with your username or continue with your Google account.'}
           </p>
         </div>
 
@@ -254,23 +255,24 @@ export function LoginPage() {
                 onClick={() => setShowEmailForm((v) => !v)}
                 className="w-full flex items-center justify-between text-xs font-semibold text-[#475569] hover:text-[#0B2545]"
               >
-                <span>Email &amp; Password (if enabled in Firebase Console)</span>
+                <span>Username &amp; Password</span>
                 {showEmailForm ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
 
               {showEmailForm && (
                 <form onSubmit={handleLogin} className="space-y-4 mt-4">
                   <div>
-                    <label htmlFor="login-email" className="block text-xs font-semibold text-[#0B2545] mb-1.5">
-                      Email
+                    <label htmlFor="login-username" className="block text-xs font-semibold text-[#0B2545] mb-1.5">
+                      Username
                     </label>
                     <input
-                      id="login-email"
-                      type="email"
+                      id="login-username"
+                      type="text"
                       required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="Your username"
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0B2545] placeholder:text-[#64748B] focus:outline-none focus:border-[#1E40AF] focus:bg-[#FFFFFF]"
                     />
                   </div>
@@ -314,7 +316,7 @@ export function LoginPage() {
                     disabled={loading}
                     className="w-full py-2.5 px-4 border border-[#CBD5E1] bg-[#F8FAFC] text-[#0B2545] text-sm font-bold rounded-lg hover:border-[#1E40AF] disabled:opacity-50 transition-colors"
                   >
-                    {loading ? 'Signing in...' : 'Sign in with Email'}
+                    {loading ? 'Signing in...' : 'Sign in'}
                   </button>
                 </form>
               )}
@@ -342,11 +344,12 @@ export function RegisterPage() {
   const redirectTo = sanitizeRedirectPath(new URLSearchParams(location.search).get('redirect'));
 
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [showEmailForm, setShowEmailForm] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -356,6 +359,10 @@ export function RegisterPage() {
 
     if (!fullName.trim()) {
       setError('Please enter your full name.');
+      return;
+    }
+    if (!/^[a-zA-Z0-9_]{3,24}$/.test(username.trim())) {
+      setError('Username must be 3–24 characters and use letters, numbers, or underscores.');
       return;
     }
     if (!email.trim()) {
@@ -373,7 +380,7 @@ export function RegisterPage() {
 
     setLoading(true);
     try {
-      await registerWithEmail(fullName, email, password);
+      await registerWithEmail(fullName, username, email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(formatAuthError(err));
@@ -411,7 +418,7 @@ export function RegisterPage() {
             Create your KnightMind AI account
           </h1>
           <p className="text-sm text-[#475569] mt-1">
-            Use Google Sign-In to save analyzed lessons, track real game accuracy, and train with voice coaching.
+            Create an account with a unique username and password, or use Google Sign-In.
           </p>
         </div>
 
@@ -436,7 +443,7 @@ export function RegisterPage() {
             onClick={() => setShowEmailForm((v) => !v)}
             className="w-full flex items-center justify-between text-xs font-semibold text-[#475569] hover:text-[#0B2545]"
           >
-            <span>Email &amp; Password (if enabled in Firebase Console)</span>
+            <span>Username, Email &amp; Password</span>
             {showEmailForm ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
@@ -453,6 +460,24 @@ export function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g., Arjun Ramesh"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0B2545] placeholder:text-[#64748B] focus:outline-none focus:border-[#1E40AF] focus:bg-[#FFFFFF]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="reg-username" className="block text-xs font-semibold text-[#0B2545] mb-1.5">
+                  Username
+                </label>
+                <input
+                  id="reg-username"
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={24}
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Letters, numbers, or underscores"
                   className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0B2545] placeholder:text-[#64748B] focus:outline-none focus:border-[#1E40AF] focus:bg-[#FFFFFF]"
                 />
               </div>
