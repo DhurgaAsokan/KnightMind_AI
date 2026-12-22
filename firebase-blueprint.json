@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Publicly non-PII user profile and chess learning statistics owned by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ta", "thanglish"] },
+        "eloRating": { "type": "number" },
+        "lessonsCompleted": { "type": "number" },
+        "gamesPlayed": { "type": "number" },
+        "gamesWon": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "learningMinutes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "preferredLanguage",
+        "eloRating",
+        "lessonsCompleted",
+        "gamesPlayed",
+        "gamesWon",
+        "streakDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private PII (email address) readable and writable strictly by the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "ChessLesson": {
+      "title": "ChessLesson",
+      "description": "Saved chess lesson generated from YouTube, PDF, text/PGN, or curated curriculum.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sourceUrl": { "type": "string", "maxLength": 500 },
+        "sourceType": { "type": "string", "enum": ["youtube", "web", "pdf", "text", "curated"] },
+        "language": { "type": "string", "enum": ["en", "ta", "thanglish"] },
+        "category": { "type": "string", "enum": ["opening", "tactics", "endgame", "strategy", "youtube", "web", "pdf", "text"] },
+        "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "extractedText": { "type": "string", "maxLength": 15000 },
+        "initialFen": { "type": "string", "maxLength": 120 },
+        "keyMoves": { "type": "array", "description": "Up to 30 SAN move strings." },
+        "concepts": { "type": "array", "description": "Up to 12 concept strings." },
+        "takeaways": { "type": "array", "description": "Up to 10 takeaway strings." },
+        "timestamps": { "type": "array", "description": "Up to 20 timestamp marker strings." },
+        "completed": { "type": "boolean" },
+        "bookmarked": { "type": "boolean" },
+        "progressPercent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "sourceUrl",
+        "sourceType",
+        "language",
+        "category",
+        "difficulty",
+        "summary",
+        "extractedText",
+        "initialFen",
+        "keyMoves",
+        "concepts",
+        "takeaways",
+        "timestamps",
+        "completed",
+        "bookmarked",
+        "progressPercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LessonStep": {
+      "title": "LessonStep",
+      "description": "Individual interactive step synced with a chessboard FEN and narration script.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lessonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stepIndex": { "type": "number" },
+        "title": { "type": "string", "maxLength": 140 },
+        "fen": { "type": "string", "maxLength": 120 },
+        "bestMoveSan": { "type": "string", "maxLength": 16 },
+        "timestamp": { "type": "string", "maxLength": 24 },
+        "explanation": { "type": "string", "maxLength": 3000 },
+        "voiceScript": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "lessonId",
+        "stepIndex",
+        "title",
+        "fen",
+        "bestMoveSan",
+        "timestamp",
+        "explanation",
+        "voiceScript",
+        "createdAt"
+      ]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "User-saved bookmark for a lesson, chess position, or tutor note.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "itemType": { "type": "string", "enum": ["lesson", "position", "tutor_note"] },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "fen": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 2000 },
+        "language": { "type": "string", "enum": ["en", "ta", "thanglish"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "itemType",
+        "referenceId",
+        "fen",
+        "note",
+        "language",
+        "createdAt"
+      ]
+    },
+    "ChessGameRecord": {
+      "title": "ChessGameRecord",
+      "description": "Completed chess match record and accuracy metrics saved by the player.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "opponentType": { "type": "string", "enum": ["ai", "friend"] },
+        "opponentName": { "type": "string", "maxLength": 80 },
+        "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced", "master", "local"] },
+        "playerColor": { "type": "string", "enum": ["w", "b"] },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "result": { "type": "string", "enum": ["win", "loss", "draw", "ongoing", "local"] },
+        "resultReason": { "type": "string", "maxLength": 120 },
+        "pgn": { "type": "string", "maxLength": 16000 },
+        "finalFen": { "type": "string", "maxLength": 120 },
+        "moveCount": { "type": "number" },
+        "accuracy": { "type": "number", "description": "Real Stockfish accuracy (0-100) or null if not yet analyzed." },
+        "blunders": { "type": "number", "description": "Real Stockfish blunder count or null if not yet analyzed." },
+        "mistakes": { "type": "number", "description": "Real Stockfish mistake count or null if not yet analyzed." },
+        "ratingAfter": { "type": "number", "description": "Real rating snapshot after a rated match, or null." },
+        "winnerColor": { "type": "string", "enum": ["w", "b", "draw", "none"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "opponentType",
+        "opponentName",
+        "difficulty",
+        "playerColor",
+        "status",
+        "result",
+        "resultReason",
+        "pgn",
+        "finalFen",
+        "moveCount",
+        "accuracy",
+        "blunders",
+        "mistakes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorSession": {
+      "title": "TutorSession",
+      "description": "Personal AI chess tutor conversation session tied to a board position.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "fen": { "type": "string", "maxLength": 120 },
+        "language": { "type": "string", "enum": ["en", "ta", "thanglish"] },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "messageCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "fen",
+        "language",
+        "lastMessage",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Single message turn inside a tutor session subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 8000 },
+        "fen": { "type": "string", "maxLength": 120 },
+        "bestMove": { "type": "string", "maxLength": 16 },
+        "language": { "type": "string", "enum": ["en", "ta", "thanglish"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "sessionId",
+        "role",
+        "content",
+        "fen",
+        "bestMove",
+        "language",
+        "createdAt"
+      ]
+    },
+    "BasicsProgress": {
+      "title": "BasicsProgress",
+      "description": "User progress across the interactive Chess Basics curriculum, quizzes, and starter puzzles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedLessonIds": { "type": "array", "description": "Up to 20 completed lesson ID strings." },
+        "quizScores": { "type": "object", "description": "Map of up to 20 quiz IDs to numeric scores (0-100)." },
+        "solvedPuzzleIds": { "type": "array", "description": "Up to 60 solved puzzle ID strings." },
+        "lastLessonId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "completedLessonIds",
+        "quizScores",
+        "solvedPuzzleIds",
+        "lastLessonId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only chess learner profiles and progress statistics."
+    },
+    "/users/{userId}/private/{infoId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Split-collection private PII (email) isolated to the account owner."
+    },
+    "/users/{userId}/basicsProgress/{docId}": {
+      "schema": { "$ref": "#/entities/BasicsProgress" },
+      "description": "Owner-only interactive Chess Basics progress document (docId: 'state')."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/ChessLesson" },
+      "description": "User-owned analyzed chess lessons."
+    },
+    "/lessons/{lessonId}/steps/{stepId}": {
+      "schema": { "$ref": "#/entities/LessonStep" },
+      "description": "Ordered step-by-step moves and explanations belonging to a lesson."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "User-saved lesson, position, and tutor bookmarks."
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/ChessGameRecord" },
+      "description": "User-owned completed game records and Stockfish accuracy stats."
+    },
+    "/tutorSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TutorSession" },
+      "description": "User-owned AI tutor sessions."
+    },
+    "/tutorSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TutorMessage" },
+      "description": "User-owned chat turns within a tutor session."
+    }
+  }
+}

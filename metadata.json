@@ -1,0 +1,8 @@
+{
+  "name": "KnightMind AI",
+  "description": "AI-powered chess learning platform with YouTube, PDF, and text analysis, Stockfish evaluation, and real-time voice move explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,386 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --surface-white: #FFFFFF;
+    --surface-tint: #F8FAFC;
+    --surface-blue-tint: #EFF6FF;
+    --surface-gold-tint: #FEF9EC;
+    --surface-danger-tint: #FEF2F2;
+    --surface-success-tint: #ECFDF5;
+    --surface-warning-tint: #FEF3C7;
+    --surface-subtle: #F1F5F9;
+    --surface-input: #FFFFFF;
+    --border-default: #CBD5E1;
+    --border-soft: #E2E8F0;
+    --border-info: #BFDBFE;
+    --border-danger: #FCA5A5;
+    --text-primary: #0B2545;
+    --text-body: #1E293B;
+    --text-muted: #475569;
+    --text-subtle: #64748B;
+    --text-info: #133C73;
+    --text-success: #065F46;
+    --text-warning: #92400E;
+    --text-danger: #991B1B;
+    --blue-deep: #0B2545;
+    --blue-primary: #133C73;
+    --blue-accent: #1E40AF;
+    --gold: #D4AF37;
+    --gold-deep: #B58927;
+    --hover-surface: #F8FAFC;
+    --scroll-track: #F1F5F9;
+    --scroll-thumb: #CBD5E1;
+    --scroll-thumb-hover: #133C73;
+  }
+
+  html.dark {
+    --surface-white: #0F1A2E;
+    --surface-tint: #13223A;
+    --surface-blue-tint: #162B4A;
+    --surface-gold-tint: #2B2412;
+    --surface-danger-tint: #2E1419;
+    --surface-success-tint: #0D2B22;
+    --surface-warning-tint: #35280D;
+    --surface-subtle: #243552;
+    --surface-input: #0B1526;
+    --border-default: #243552;
+    --border-soft: #243552;
+    --border-info: #2B4C7E;
+    --border-danger: #7F2D3A;
+    --text-primary: #F1F5F9;
+    --text-body: #D7E2F0;
+    --text-muted: #B4C3D8;
+    --text-subtle: #93A7C2;
+    --text-info: #8FC0FF;
+    --text-success: #6EE7B7;
+    --text-warning: #FCD34D;
+    --text-danger: #FCA5A5;
+    --hover-surface: #1A2D4B;
+    --scroll-track: #0F1A2E;
+    --scroll-thumb: #304568;
+    --scroll-thumb-hover: #D4AF37;
+  }
+
+  html, body {
+    font-family: var(--font-body);
+    background-color: #FFFFFF;
+    color: #0B2545;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.km-canvas-bg {
+  position: relative;
+  isolation: isolate;
+  background-color: #EEF3F9;
+}
+
+.km-canvas-bg::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(241, 245, 250, 0.84) 0%,
+      rgba(235, 242, 250, 0.88) 50%,
+      rgba(229, 238, 248, 0.92) 100%
+    ),
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(14, 116, 144, 0.12), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 88% 82%, rgba(11, 37, 69, 0.10), transparent 70%),
+    url('/assets/chess-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 1;
+}
+
+.km-brand-font {
+  font-family: 'Orbitron', var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.km-brand-title {
+  font-family: 'Orbitron', var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  background: linear-gradient(120deg, #071A33 0%, #0369A1 55%, #0284C7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.km-brand-ai {
+  font-family: 'Orbitron', var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  background: linear-gradient(120deg, #0284C7 0%, #06B6D4 55%, #22D3EE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.km-brand-title-on-dark {
+  font-family: 'Orbitron', var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  background: linear-gradient(120deg, #F0F9FF 0%, #7DD3FC 52%, #22D3EE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.22));
+}
+
+.km-brand-ai-on-dark {
+  font-family: 'Orbitron', var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  background: linear-gradient(120deg, #38BDF8 0%, #67E8F9 60%, #FDE08D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark .km-brand-title {
+  background: linear-gradient(120deg, #F0F9FF 0%, #7DD3FC 52%, #22D3EE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.22));
+}
+
+html.dark .km-brand-ai {
+  background: linear-gradient(120deg, #38BDF8 0%, #67E8F9 60%, #FDE08D 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.km-page-title {
+  font-family: 'Orbitron', var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  background: linear-gradient(120deg, #071A33 0%, #0369A1 55%, #06B6D4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark .km-page-title {
+  background: linear-gradient(120deg, #E0F2FE 0%, #38BDF8 55%, #67E8F9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.2));
+}
+
+.km-icon-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background-color: #020817;
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
+}
+
+.km-icon-badge > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.42);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+/* Semantic Dark Mode theme layer mapped to custom properties */
+html.dark,
+html.dark body {
+  background-color: #09111F;
+  color: #E6EDF7;
+}
+
+html.dark .km-canvas-bg {
+  background-color: #060E1C;
+}
+
+html.dark .km-canvas-bg::before {
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(6, 14, 28, 0.80) 0%,
+      rgba(7, 17, 34, 0.86) 52%,
+      rgba(5, 11, 22, 0.92) 100%
+    ),
+    radial-gradient(ellipse 70% 42% at 50% 0%, rgba(56, 189, 248, 0.14), transparent 62%),
+    radial-gradient(ellipse 50% 36% at 85% 85%, rgba(2, 132, 199, 0.14), transparent 68%),
+    url('/assets/chess-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+html.dark .bg-\[\#FFFFFF\],
+html.dark .bg-white,
+html.dark .bg-white\/80,
+html.dark .bg-\[\#FFFFFF\]\/95 {
+  background-color: var(--surface-white);
+}
+
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: var(--surface-tint);
+}
+
+html.dark .bg-\[\#EFF6FF\] {
+  background-color: var(--surface-blue-tint);
+}
+
+html.dark .bg-\[\#FEF9EC\] {
+  background-color: var(--surface-gold-tint);
+}
+
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: var(--surface-danger-tint);
+}
+
+html.dark .bg-\[\#ECFDF5\] {
+  background-color: var(--surface-success-tint);
+}
+
+html.dark .bg-\[\#FEF3C7\] {
+  background-color: var(--surface-warning-tint);
+}
+
+html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-\[\#E2E8F0\] {
+  background-color: var(--surface-subtle);
+}
+
+html.dark .border-\[\#CBD5E1\],
+html.dark .border-\[\#E2E8F0\],
+html.dark .divide-\[\#E2E8F0\] > :not(:last-child) {
+  border-color: var(--border-default);
+}
+
+html.dark .border-\[\#BFDBFE\] {
+  border-color: var(--border-info);
+}
+
+html.dark .border-\[\#FECACA\],
+html.dark .border-\[\#FCA5A5\] {
+  border-color: var(--border-danger);
+}
+
+html.dark .text-\[\#0B2545\],
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#0F2A52\] {
+  color: var(--text-primary);
+}
+
+html.dark .text-\[\#1E293B\],
+html.dark .text-\[\#334155\] {
+  color: var(--text-body);
+}
+
+html.dark .text-\[\#475569\] {
+  color: var(--text-muted);
+}
+
+html.dark .text-\[\#64748B\] {
+  color: var(--text-subtle);
+}
+
+html.dark .text-\[\#133C73\],
+html.dark .text-\[\#1E40AF\] {
+  color: var(--text-info);
+}
+
+html.dark .text-\[\#065F46\] {
+  color: var(--text-success);
+}
+
+html.dark .text-\[\#92400E\] {
+  color: var(--text-warning);
+}
+
+html.dark .text-\[\#991B1B\],
+html.dark .text-\[\#B91C1C\],
+html.dark .text-\[\#7F1D1D\] {
+  color: var(--text-danger);
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark textarea,
+html.dark select {
+  background-color: var(--surface-input);
+  color: var(--text-primary);
+  border-color: #2C4164;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #7C92B2;
+}
+
+html.dark .hover\:bg-\[\#F8FAFC\]:hover,
+html.dark .hover\:bg-\[\#EFF6FF\]:hover {
+  background-color: var(--hover-surface);
+}
+
+/* Preserve crisp dark text on gold primary CTA buttons in Dark Mode */
+html.dark .bg-\[\#D4AF37\],
+html.dark .bg-\[\#D4AF37\] *,
+html.dark .hover\:bg-\[\#E2C258\]:hover {
+  color: #0B2545;
+}
+
+html.dark .synced-sentence-active {
+  background-color: #4A3912;
+  color: #FFF7DC;
+  box-shadow: inset 0 0 0 1px #D4AF37;
+}
+
+html.dark .synced-sentence-done {
+  background-color: #103229;
+  color: #9CE8CE;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
