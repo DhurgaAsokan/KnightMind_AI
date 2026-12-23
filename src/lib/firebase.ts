@@ -7,7 +7,6 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithCustomToken,
   signInWithPopup,
   signOut,
   updateProfile,
@@ -161,6 +160,18 @@ function safeDocId(prefix: string): string {
   return `${prefix}_${Date.now()}_${random}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+let pendingRegistrationPromise: Promise<UserProfile | null> | null = null;
+
+/**
+ * Coordinates AuthContext's onAuthStateChanged handler with registerWithEmail so
+ * the atomic Firestore registration transaction completes before ensureUserProfile runs.
+ */
+export async function waitForPendingRegistration(uid: string): Promise<UserProfile | null> {
+  if (!pendingRegistrationPromise) return null;
+  const result = await pendingRegistrationPromise;
+  return result && result.uid === uid ? result : null;
+}
+
 export async function ensureUserProfile(
   user: User,
   overrideDisplayName?: string,
@@ -176,6 +187,8 @@ export async function ensureUserProfile(
   const profilePayload = {
     uid: user.uid,
     displayName,
+    fullName: displayName,
+    email,
     preferredLanguage,
     eloRating: 1100,
     lessonsCompleted: 0,
@@ -216,6 +229,8 @@ export async function ensureUserProfile(
       return {
         uid: user.uid,
         displayName,
+        fullName: displayName,
+        email,
         preferredLanguage,
         eloRating: 1100,
         lessonsCompleted: 0,
@@ -235,59 +250,149 @@ export async function registerWithEmail(
   username: string,
   email: string,
   password: string,
+  preferredLanguage: SupportedLanguage = 'en',
 ): Promise<User> {
   assertFirebaseConfigured();
+  const cleanFullName = fullName.trim().slice(0, 80);
   const normalizedUsername = username.trim().toLowerCase();
+  const cleanEmail = email.trim().slice(0, 254);
+
+  if (!cleanFullName) {
+    throw new Error('Please enter your full name.');
+  }
   if (!/^[a-z0-9_]{3,24}$/.test(normalizedUsername)) {
     throw new Error('Usernames must be 3–24 characters and use letters, numbers, or underscores.');
   }
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  if (!cleanEmail) {
+    throw new Error('Please enter your email address.');
+  }
+
+  let resolveRegistration!: (profile: UserProfile | null) => void;
+  const registrationPromise = new Promise<UserProfile | null>((resolve) => {
+    resolveRegistration = resolve;
+  });
+  pendingRegistrationPromise = registrationPromise;
+
+  let createdUser: User | null = null;
+  let resolved = false;
+  const finishRegistration = (profile: UserProfile | null) => {
+    if (resolved) return;
+    resolved = true;
+    resolveRegistration(profile);
+    if (pendingRegistrationPromise === registrationPromise) {
+      pendingRegistrationPromise = null;
+    }
+  };
+
   try {
-    await updateProfile(cred.user, { displayName: fullName.trim().slice(0, 80) });
-    await ensureUserProfile(cred.user, fullName);
-    const response = await fetch('/api/auth/username', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${await cred.user.getIdToken()}`,
-      },
-      body: JSON.stringify({ username: normalizedUsername }),
+    const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+    createdUser = cred.user;
+    await updateProfile(cred.user, { displayName: cleanFullName });
+
+    const userRef = doc(db, 'users', cred.user.uid);
+    const privateRef = doc(db, 'users', cred.user.uid, 'private', 'info');
+    const usernameRef = doc(db, 'usernames', normalizedUsername);
+
+    const createdProfile = await runTransaction(db, async (transaction) => {
+      const [usernameSnap, profileSnap, privateSnap] = await Promise.all([
+        transaction.get(usernameRef),
+        transaction.get(userRef),
+        transaction.get(privateRef),
+      ]);
+
+      if (usernameSnap.exists() && usernameSnap.data()?.uid !== cred.user.uid) {
+        throw new Error('That username is already in use. Please choose another username.');
+      }
+
+      if (!usernameSnap.exists()) {
+        transaction.set(usernameRef, {
+          uid: cred.user.uid,
+          username: normalizedUsername,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      const profileFields = {
+        uid: cred.user.uid,
+        displayName: cleanFullName,
+        fullName: cleanFullName,
+        username: normalizedUsername,
+        email: cleanEmail,
+        preferredLanguage,
+        eloRating: 1100,
+        lessonsCompleted: 0,
+        gamesPlayed: 0,
+        gamesWon: 0,
+        streakDays: 1,
+        learningMinutes: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      if (!profileSnap.exists()) {
+        transaction.set(userRef, profileFields);
+      } else if (!profileSnap.data()?.username) {
+        transaction.update(userRef, {
+          displayName: cleanFullName,
+          fullName: cleanFullName,
+          username: normalizedUsername,
+          email: cleanEmail,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      if (!privateSnap.exists()) {
+        transaction.set(privateRef, {
+          uid: cred.user.uid,
+          email: cleanEmail,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      const existing = profileSnap.exists() ? (profileSnap.data() as UserProfile) : null;
+      return {
+        uid: cred.user.uid,
+        displayName: cleanFullName,
+        fullName: cleanFullName,
+        username: normalizedUsername,
+        email: cleanEmail,
+        preferredLanguage: existing?.preferredLanguage ?? preferredLanguage,
+        eloRating: existing?.eloRating ?? 1100,
+        lessonsCompleted: existing?.lessonsCompleted ?? 0,
+        gamesPlayed: existing?.gamesPlayed ?? 0,
+        gamesWon: existing?.gamesWon ?? 0,
+        streakDays: existing?.streakDays ?? 1,
+        learningMinutes: existing?.learningMinutes ?? 0,
+      };
+    }).catch((error) => {
+      if (error instanceof Error && /already in use/i.test(error.message)) {
+        throw error;
+      }
+      handleFirestoreError(error, OperationType.WRITE, `users/${cred.user.uid}`);
     });
-    const result = (await response.json().catch(() => ({}))) as { error?: string };
-    if (!response.ok) throw new Error(result.error || 'Unable to reserve this username.');
+
     try {
       await sendEmailVerification(cred.user);
     } catch {
       // Email verification is non-blocking; Firebase account creation has succeeded.
     }
+
+    finishRegistration(createdProfile);
     return cred.user;
   } catch (error) {
-    try {
-      await deleteDoc(doc(db, 'users', cred.user.uid));
-    } catch {
-      // Preserve the original registration error if profile cleanup is unavailable.
+    if (createdUser) {
+      try {
+        await deleteUser(createdUser);
+      } catch {
+        // Keep the original registration error if Firebase cannot roll back the new account.
+      }
     }
-    try {
-      await deleteUser(cred.user);
-    } catch {
-      // Keep the original registration error if Firebase cannot roll back the new account.
-    }
+    finishRegistration(null);
     throw error;
+  } finally {
+    finishRegistration(null);
   }
-}
-
-export async function loginWithUsername(username: string, password: string): Promise<User> {
-  assertFirebaseConfigured();
-  const response = await fetch('/api/auth/username/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: username.trim().toLowerCase(), password }),
-  });
-  const result = (await response.json().catch(() => ({}))) as { token?: string; error?: string };
-  if (!response.ok || !result.token) throw new Error(result.error || 'Invalid username or password.');
-  const credential = await signInWithCustomToken(auth, result.token);
-  await ensureUserProfile(credential.user);
-  return credential.user;
 }
 
 export async function loginWithEmail(email: string, password: string): Promise<User> {

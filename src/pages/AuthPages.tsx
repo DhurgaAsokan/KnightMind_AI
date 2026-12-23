@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
 import { KnightMark } from '../components/Navbar';
 import {
-  loginWithUsername,
+  loginWithEmail,
   loginWithGoogle,
   registerWithEmail,
   resetPassword,
@@ -48,7 +48,7 @@ function formatAuthError(err: unknown): string {
     if (typeof detail.error === 'string' && typeof detail.operationType === 'string') {
       const firestoreCode = detail.error;
       if (/permission-denied/i.test(firestoreCode)) {
-        return 'Firebase signed you in, but Firestore denied the profile write. Check the deployed Firestore rules for the users collection.';
+        return 'Firebase signed you in, but Firestore denied the profile write. Ensure the updated firestore.rules (users and usernames collections) are published.';
       }
       if (/unavailable|deadline-exceeded/i.test(firestoreCode)) {
         return 'Firebase signed you in, but Firestore is temporarily unavailable while saving your profile. Please retry.';
@@ -98,6 +98,9 @@ function formatAuthError(err: unknown): string {
   if (errorCode.startsWith('auth/')) {
     return `Firebase Authentication failed (${errorCode}). Please retry or contact the site administrator.`;
   }
+  if (/username is already in use|usernames must be 3/i.test(raw)) {
+    return raw;
+  }
   if (raw && raw.length <= 220 && !/\n\s+at\s+/.test(raw)) {
     return `Could not complete the Firebase request: ${raw}`;
   }
@@ -109,7 +112,6 @@ export function LoginPage() {
   const location = useLocation();
   const redirectTo = sanitizeRedirectPath(new URLSearchParams(location.search).get('redirect'));
 
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -123,13 +125,13 @@ export function LoginPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
-    if (!username.trim() || !password) {
-      setError('Please enter both your username and password.');
+    if (!email.trim() || !password) {
+      setError('Please enter both your email and password.');
       return;
     }
     setLoading(true);
     try {
-      await loginWithUsername(username, password);
+      await loginWithEmail(email, password);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(formatAuthError(err));
@@ -190,7 +192,7 @@ export function LoginPage() {
           <p className="text-sm text-[#475569] mt-1">
             {forgotMode
               ? 'Enter the email address linked to your account to receive a password reset link.'
-              : 'Sign in with your username or continue with your Google account.'}
+              : 'Sign in with your email and password or continue with your Google account.'}
           </p>
         </div>
 
@@ -255,24 +257,24 @@ export function LoginPage() {
                 onClick={() => setShowEmailForm((v) => !v)}
                 className="w-full flex items-center justify-between text-xs font-semibold text-[#475569] hover:text-[#0B2545]"
               >
-                <span>Username &amp; Password</span>
+                <span>Email &amp; Password</span>
                 {showEmailForm ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
 
               {showEmailForm && (
                 <form onSubmit={handleLogin} className="space-y-4 mt-4">
                   <div>
-                    <label htmlFor="login-username" className="block text-xs font-semibold text-[#0B2545] mb-1.5">
-                      Username
+                    <label htmlFor="login-email" className="block text-xs font-semibold text-[#0B2545] mb-1.5">
+                      Email
                     </label>
                     <input
-                      id="login-username"
-                      type="text"
+                      id="login-email"
+                      type="email"
                       required
-                      autoComplete="username"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Your username"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F8FAFC] border border-[#CBD5E1] rounded-lg text-[#0B2545] placeholder:text-[#64748B] focus:outline-none focus:border-[#1E40AF] focus:bg-[#FFFFFF]"
                     />
                   </div>
@@ -295,6 +297,7 @@ export function LoginPage() {
                         id="login-password"
                         type={showPassword ? 'text' : 'password'}
                         required
+                        autoComplete="current-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
@@ -418,7 +421,7 @@ export function RegisterPage() {
             Create your KnightMind AI account
           </h1>
           <p className="text-sm text-[#475569] mt-1">
-            Create an account with a unique username and password, or use Google Sign-In.
+            Create an account with your username, email, and password, or use Google Sign-In.
           </p>
         </div>
 

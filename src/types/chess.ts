@@ -6,6 +6,9 @@ export type BotDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'master';
 export interface UserProfile {
   uid: string;
   displayName: string;
+  fullName?: string;
+  username?: string;
+  email?: string;
   preferredLanguage: SupportedLanguage;
   eloRating: number;
   lessonsCompleted: number;

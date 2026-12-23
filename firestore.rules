@@ -28,6 +28,18 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidUsername(name) {
+      return name is string && name.size() >= 3 && name.size() <= 24 && name.matches('^[a-z0-9_]+$');
+    }
+
+    function isValidUsernameReservation(data, username) {
+      return data.keys().hasAll(['uid', 'username', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'username', 'createdAt'])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.username is string && data.username == username && isValidUsername(username)
+        && data.createdAt is timestamp;
+    }
+
     function isSupportedLanguage(lang) {
       return lang is string && lang in ['en', 'ta', 'thanglish'];
     }
@@ -55,6 +67,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid',
           'displayName',
+          'fullName',
+          'username',
+          'email',
           'preferredLanguage',
           'eloRating',
           'lessonsCompleted',
@@ -67,6 +82,9 @@ service cloud.firestore {
         ])
         && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('fullName' in data) || (data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80))
+        && (!('username' in data) || isValidUsername(data.username))
+        && (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 254))
         && isSupportedLanguage(data.preferredLanguage)
         && data.eloRating is number && data.eloRating >= 100 && data.eloRating <= 3500
         && data.lessonsCompleted is number && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 100000
@@ -368,7 +386,26 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // ---- Users (Split Collection: non-PII profile + isolated private PII) ----
+    // ---- Username Reservations (Enforce Unique Usernames) ----
+    match /usernames/{username} {
+      // Signed-in users may read an individual reservation doc to check availability inside a transaction.
+      // Listing all usernames is forbidden to prevent user enumeration.
+      allow get: if isSignedIn() && isValidUsername(username);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidUsername(username)
+        && isValidUsernameReservation(incoming(), username)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isValidUsername(username)
+        && existing().uid == request.auth.uid;
+    }
+
+    // ---- Users (Owner-only profile + isolated private PII) ----
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
       allow list: if false;
@@ -377,6 +414,10 @@ service cloud.firestore {
         && isValidId(userId)
         && userId == request.auth.uid
         && isValidUserProfile(incoming())
+        && (!('username' in incoming()) || (
+          isValidUsername(incoming().username)
+          && getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.uid == request.auth.uid
+        ))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
@@ -398,6 +439,14 @@ service cloud.firestore {
             'learningMinutes',
             'updatedAt'
           ])
+          || (
+            !('username' in existing())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'fullName', 'username', 'email', 'updatedAt'])
+            && (!('username' in incoming()) || (
+              isValidUsername(incoming().username)
+              && getAfter(/databases/$(database)/documents/usernames/$(incoming().username)).data.uid == request.auth.uid
+            ))
+          )
         );
 
       allow delete: if false;

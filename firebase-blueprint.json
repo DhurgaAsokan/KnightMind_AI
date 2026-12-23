@@ -7,6 +7,9 @@
       "properties": {
         "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
         "preferredLanguage": { "type": "string", "enum": ["en", "ta", "thanglish"] },
         "eloRating": { "type": "number" },
         "lessonsCompleted": { "type": "number" },
@@ -29,6 +32,17 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique lowercase username reservation document preventing duplicate usernames.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 24, "pattern": "^[a-z0-9_]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "createdAt"]
     },
     "UserPrivateInfo": {
       "title": "UserPrivateInfo",
@@ -261,6 +275,10 @@
     }
   },
   "firestore": {
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique username reservation docs (no email/PII, listing disallowed)."
+    },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Owner-only chess learner profiles and progress statistics."

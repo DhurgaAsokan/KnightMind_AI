@@ -1,6 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, ensureUserProfile, isFirebaseConfigured, updateUserPreferences } from '../lib/firebase';
+import {
+  auth,
+  ensureUserProfile,
+  isFirebaseConfigured,
+  updateUserPreferences,
+  waitForPendingRegistration,
+} from '../lib/firebase';
 import type { SupportedLanguage, UserProfile } from '../types/chess';
 
 interface AuthContextValue {
@@ -25,7 +31,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   const loadProfile = useCallback(async (firebaseUser: User) => {
-    const prof = await ensureUserProfile(firebaseUser);
+    const pendingProfile = await waitForPendingRegistration(firebaseUser.uid);
+    if (!auth?.currentUser || auth.currentUser.uid !== firebaseUser.uid) {
+      return;
+    }
+    const prof = pendingProfile ?? (await ensureUserProfile(firebaseUser));
+    if (!auth?.currentUser || auth.currentUser.uid !== firebaseUser.uid) {
+      return;
+    }
     setProfile(prof);
     if (prof.preferredLanguage) {
       setLanguageState(prof.preferredLanguage);
